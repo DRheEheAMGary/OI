@@ -8,6 +8,11 @@ using namespace std;
 typedef long long intl;
 #define Cios ios::sync_with_stdio(0);cin.tie(0);cout.tie(0)
 intc N=205,K=3005,sqK=60;
+#ifdef CLANGD_
+#define K 10
+#define N 10
+#define sqK 5
+#endif
 int n,k,s[N];
 /*
 dp[j][k][c][0/1]：
@@ -27,17 +32,37 @@ for l=0,1:
     fl'=fl||(j'==n)
     new: dp[i'][k'][c'][fl'];
 */
-int dp[N][K][sqK][2],nxt[N],tri[N][2],add[N],pre[N];
-struct bfsnode {
+int dp[K][sqK][N][2],nxt[N],tri[N][2],add[N],pre[N];
+bool ch[K][sqK][N][2];
+struct node {
     short j,k,c,fl;
-};
+    inline void _cl() {j=k=c=fl=0;}
+    bool operator == (const node &p) const {return j==p.j&&k==p.k&&c==p.c&&fl==p.fl;}
+}pd[K][sqK][N][2];
+struct Queue {
+    node qnode[N*sqK*K*2];
+    int hd=0,tl=0;
+    void push (node p) {qnode[tl++]=p;}
+    int size () {return tl-hd;}
+    node front () {return qnode[hd];}
+    void pop () {hd++;}
+    void clear() {hd=tl=0,qnode[0]={0,0,0,0};}
+}q;
 signed main() {
     Cios;
     int _c,T;
     cin>>_c>>T;
+    for (int j=0;j<K;j++) {
+        for (int o=0;o<sqK;o++) {
+            for (int i=0;i<N;i++) dp[j][o][i][0]=dp[j][o][i][1]=1<<30;
+        }
+    }
+    for (int i=0;i<=n;i++) s[i]=nxt[i]=tri[i][0]=tri[i][1]=add[i]=pre[i]=0;
     while (T--) {
         cin>>n>>k;
-        for (int i=1;i<=n;i++) cin>>s[i];
+        string _s;
+        cin>>_s;
+        for (int i=1;i<=n;i++) s[i]=_s[i-1]-'0';
         nxt[1]=0;
         for (int i=2,j=0;i<=n;i++) {
             while (j>0&&s[i]!=s[j+1]) j=nxt[j];
@@ -45,21 +70,54 @@ signed main() {
             nxt[i]=j;
         }
         pre[0]=0;
-        for (int i=1;i<=n;i++) {
+        for (int i=0;i<=n;i++) {
             tri[i][0]=(i<n&&s[i+1]==0)?(i+1):tri[nxt[i]][0];
             tri[i][1]=(i<n&&s[i+1]==1)?(i+1):tri[nxt[i]][1];
-            int cur=i,res=0;
-            while (cur) {
-                if (cur<n&&s[cur+1]=='1') res++;
-                cur=nxt[cur];
-            }
-            add[i]=res;
-            pre[i]=pre[nxt[i]]+(i<n);
+            add[i]=add[nxt[i]]+(i<n&&s[i+1]==1);
+            if (i!=0) pre[i]=pre[nxt[i]]+(i<n);
         }
-        queue<bfsnode> q;
+        q.clear();
         q.push({0,0,0,0});
-        
-        for (int i=1;i<=n;i++) s[i]=nxt[i]=tri[i][0]=tri[i][1]=add[i]=pre[i]=0;
+        dp[0][0][0][0]=0;
+        node res={-1,-1,-1,-1};
+        while (q.size()) {
+            auto [j,k,c,fl]=q.front();q.pop();
+            if (k==::k&&fl==1) {
+                res={j,k,c,fl};
+                break;
+            }
+            short j0=tri[j][0],c0=c+add[j],k0=k+c0+pre[j0],fl0=fl||j0==n;
+            if (k0<=::k&&c0<sqK&&dp[k][c][j][fl]+1<dp[k0][c0][j0][fl0]) {
+                dp[k0][c0][j0][fl0]=dp[k][c][j][fl]+1;
+                ch[k0][c0][j0][fl0]=0;
+                pd[k0][c0][j0][fl0]={j,k,c,fl};
+                q.push({j0,k0,c0,fl0});
+            }
+            short j1=tri[j][1],c1=c,k1=k+c1+pre[j1],fl1=fl||j1==n;
+            if (k1<=::k&&c1<sqK&&dp[k][c][j][fl]+1<dp[k1][c1][j1][fl1]) {
+                dp[k1][c1][j1][fl1]=dp[k][c][j][fl]+1;
+                ch[k1][c1][j1][fl1]=1;
+                pd[k1][c1][j1][fl1]={j,k,c,fl};
+                q.push({j1,k1,c1,fl1});
+            }
+        }
+        if (res==(node){-1,-1,-1,-1}) cout<<"Impossible\n";
+        else {
+            node cur=res;
+            string ress="";
+            while (!(cur==(node){0,0,0,0})) {
+                ress.push_back(ch[cur.k][cur.c][cur.j][cur.fl]+'0');
+                cur=pd[cur.k][cur.c][cur.j][cur.fl];
+            }
+            reverse(ress.begin(),ress.end());
+            cout<<ress<<"\n";
+        }
+        for (int j=0;j<=k;j++) {
+            for (int o=0;o<sqK;o++) {
+                for (int i=0;i<=n;i++) dp[j][o][i][0]=dp[j][o][i][1]=1<<30;
+            }
+        }
+        for (int i=0;i<=n;i++) s[i]=nxt[i]=tri[i][0]=tri[i][1]=add[i]=pre[i]=0;
     }
     return 0;
 }
