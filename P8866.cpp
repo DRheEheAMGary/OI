@@ -14,41 +14,37 @@ intc M=2e6+10,N=1000;
 #endif
 /*
 st[i] 第i个栈；
-bel[i] 第i种颜色的栈的编号；
 cnt[i] 当前所有栈中i颜色的出现次数；
 */
 int n,m,k,ai,sp,a[M];
 deque <int> st[N];
-int bel[N],cnt[N];
+int bel[N];
 vector <pair<int,int>> res;
 queue <int> upd;
 void push (int p) {
     res.push_back({p,0});
     upd.push(p);
     auto pt=st[p].size()?st[p].back():0;
-    if (pt==a[ai]) {
+    int vi=a[ai++];
+    if (pt==vi) {
         st[p].pop_back();
-        cnt[pt]--;
-        if (cnt[pt]==0) bel[pt]=0;
     }
-    else {
-        st[p].push_back(a[ai]);
-        if (cnt[a[ai]]==0) bel[a[ai]]=p;
-        cnt[a[ai]]++;
+    else{
+        st[p].push_back(vi);
     }
-    ai++;
 }
 void merge (int x,int y) {
     res.push_back({x,y});
+    if (st[x].empty()||st[y].empty()) return;
     if (st[x].front()!=st[y].front()) return;
     upd.push(x);
     upd.push(y);
-    cnt[st[x].front()]-=2;
-    if (cnt[st[x].front()]==0) bel[st[x].front()]=0;
     st[x].pop_front();
     st[y].pop_front();
 }
-
+/*
+操作策略：
+*/
 signed main() {
     Cios;
     return 0;
